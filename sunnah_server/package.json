@@ -1,0 +1,26 @@
+{
+  "name": "sunnah-companion-backend",
+  "version": "1.0.0",
+  "description": "GraphQL backend for Sunnah Companion mobile app",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "sunnah",
+    "graphql",
+    "islamic",
+    "guidance"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "apollo-server": "^3.12.0",
+    "express": "^4.18.2",
+    "graphql": "^16.6.0"
+  },
+  "devDependencies": {}
+}

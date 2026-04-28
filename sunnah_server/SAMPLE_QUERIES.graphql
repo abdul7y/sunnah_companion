@@ -1,0 +1,410 @@
+"""
+Sample GraphQL Queries for Sunnah Companion Backend
+====================================================
+
+This file contains ready-to-use GraphQL queries for testing and development.
+Copy any query and paste it into Apollo Studio at http://localhost:4000/graphql
+
+"""
+
+# ============================================================================
+# QUERY 1: Get Full Eating Guidance (Complete Response)
+# ============================================================================
+# Best for: Understanding the full response structure
+# Use case: Mobile app initial load for eating context
+
+query GetEatingGuidance {
+  getSunnahGuidance(context: "eating") {
+    id
+    contextName
+    actions {
+      id
+      title
+      description
+    }
+    dua {
+      arabicText
+      translation
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 2: Get Sleeping Guidance (Minimal Response)
+# ============================================================================
+# Best for: Reducing bandwidth, minimal client rendering
+# Use case: Quick reference during night time
+
+query GetSleepingGuidance {
+  getSunnahGuidance(context: "sleeping") {
+    contextName
+    actions {
+      title
+    }
+    dua {
+      translation
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 3: Get Traveling Guidance (With All Details)
+# ============================================================================
+# Best for: Comprehensive travel preparation
+# Use case: User planning a trip
+
+query GetTravelingGuidance {
+  getSunnahGuidance(context: "traveling") {
+    id
+    contextName
+    actions {
+      id
+      title
+      description
+    }
+    dua {
+      arabicText
+      translation
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 4: Get Gym/Exercise Guidance
+# ============================================================================
+# Best for: Fitness context
+# Use case: User going to the gym
+
+query GetGymGuidance {
+  getSunnahGuidance(context: "gym") {
+    contextName
+    actions {
+      title
+      description
+    }
+    dua {
+      arabicText
+      translation
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 5: Get Leaving Home Guidance
+# ============================================================================
+# Best for: Daily routine - leaving house
+# Use case: User about to leave home
+
+query GetLeavingHomeGuidance {
+  getSunnahGuidance(context: "leaving_home") {
+    contextName
+    actions {
+      id
+      title
+      description
+    }
+    dua {
+      translation
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 6: Case-Insensitive Query (EATING in capitals)
+# ============================================================================
+# Best for: Testing case-insensitivity
+# Expected: Same result as lowercase "eating"
+
+query CaseInsensitiveTest {
+  getSunnahGuidance(context: "EATING") {
+    contextName
+    actions {
+      title
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 7: Mixed Case Query
+# ============================================================================
+# Best for: Testing case normalization
+# Expected: Should work with mixed case
+
+query MixedCaseTest {
+  getSunnahGuidance(context: "SlEePiNg") {
+    contextName
+    actions {
+      title
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 8: Query with Extra Whitespace
+# ============================================================================
+# Best for: Testing whitespace trimming
+# Expected: Should work despite spaces
+
+query WhitespaceTest {
+  getSunnahGuidance(context: "  eating  ") {
+    contextName
+  }
+}
+
+
+# ============================================================================
+# QUERY 9: Eating with Arabic Text Only
+# ============================================================================
+# Best for: Getting Arabic supplication for recitation
+# Use case: User wants Arabic dua for memorization
+
+query GetArabicDuaOnly {
+  getSunnahGuidance(context: "eating") {
+    dua {
+      arabicText
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 10: Get Action Titles Only
+# ============================================================================
+# Best for: Lightweight query for quick reference
+# Use case: Low bandwidth environments, mobile optimization
+
+query GetActionTitlesOnly {
+  getSunnahGuidance(context: "traveling") {
+    contextName
+    actions {
+      title
+    }
+  }
+}
+
+
+# ============================================================================
+# QUERY 11: Get Translation Only
+# ============================================================================
+# Best for: English-only users
+# Use case: Users who don't read Arabic
+
+query GetTranslationOnly {
+  getSunnahGuidance(context: "gym") {
+    contextName
+    actions {
+      description
+    }
+    dua {
+      translation
+    }
+  }
+}
+
+
+# ============================================================================
+# ERROR TEST 1: Invalid Context - Should Return Error
+# ============================================================================
+# Expected: GraphQL error with validation message
+# Error Code: VALIDATION_ERROR
+
+query InvalidContext {
+  getSunnahGuidance(context: "invalid_context") {
+    contextName
+  }
+}
+
+
+# ============================================================================
+# ERROR TEST 2: Empty String Context - Should Return Error
+# ============================================================================
+# Expected: GraphQL error indicating empty context
+# Error Code: VALIDATION_ERROR
+
+query EmptyContext {
+  getSunnahGuidance(context: "") {
+    contextName
+  }
+}
+
+
+# ============================================================================
+# MUTATION SIMULATION: Using Named Query with Variables
+# ============================================================================
+# Best for: Real-world application usage
+# Shows how to use variables in queries
+
+query GetSunnahWithVariables($context: String!) {
+  getSunnahGuidance(context: $context) {
+    id
+    contextName
+    actions {
+      id
+      title
+      description
+    }
+    dua {
+      arabicText
+      translation
+    }
+  }
+}
+
+# Variables for above query:
+# {
+#   "context": "sleeping"
+# }
+
+
+# ============================================================================
+# PERFORMANCE TEST: Minimal Query
+# ============================================================================
+# Best for: Testing latency with minimal payload
+# Use case: Checking server response time
+
+query MinimalQuery {
+  getSunnahGuidance(context: "eating") {
+    contextName
+  }
+}
+
+
+# ============================================================================
+# LOAD TEST: Multiple Queries (sequential)
+# ============================================================================
+# Best for: Testing server load handling
+# Execute this query multiple times in sequence
+
+query LoadTest {
+  getSunnahGuidance(context: "eating") {
+    contextName
+    actions {
+      title
+    }
+  }
+}
+
+
+# ============================================================================
+# ALIASED QUERIES: Multiple Contexts in One Query
+# ============================================================================
+# Best for: Fetching guidance for multiple contexts
+# Note: This demonstrates how to structure queries for mobile apps
+# that might need multiple contexts
+
+query MultipleContexts {
+  eating: getSunnahGuidance(context: "eating") {
+    contextName
+    dua {
+      translation
+    }
+  }
+  sleeping: getSunnahGuidance(context: "sleeping") {
+    contextName
+    dua {
+      translation
+    }
+  }
+  traveling: getSunnahGuidance(context: "traveling") {
+    contextName
+    dua {
+      translation
+    }
+  }
+}
+
+
+# ============================================================================
+# DOCUMENTATION QUERIES
+# ============================================================================
+
+# To use with introspection (for schema documentation):
+query GetSchema {
+  __schema {
+    types {
+      name
+      description
+    }
+  }
+}
+
+# To get Query type details:
+query GetQueryType {
+  __type(name: "Query") {
+    name
+    fields {
+      name
+      description
+      args {
+        name
+        description
+        type {
+          kind
+          name
+        }
+      }
+    }
+  }
+}
+
+# To get SunnahGuidance type details:
+query GetSunnahGuidanceType {
+  __type(name: "SunnahGuidance") {
+    name
+    description
+    fields {
+      name
+      description
+      type {
+        kind
+        name
+      }
+    }
+  }
+}
+
+
+# ============================================================================
+# USAGE IN APOLLO STUDIO
+# ============================================================================
+# 
+# 1. Open http://localhost:4000/graphql in your browser
+# 2. Copy a query from above
+# 3. Paste it in the Query Editor (left panel)
+# 4. (Optional) Add variables in the Variables section
+# 5. Click the Play button or press Ctrl+Enter
+# 6. View results in the Results panel (right side)
+#
+# ============================================================================
+
+
+# ============================================================================
+# CURL EXAMPLES FOR TESTING
+# ============================================================================
+
+# Basic eating query:
+# curl -X POST http://localhost:4000/graphql \
+#   -H "Content-Type: application/json" \
+#   -d '{"query": "query { getSunnahGuidance(context: \"eating\") { contextName } }"}'
+
+
+# With variables:
+# curl -X POST http://localhost:4000/graphql \
+#   -H "Content-Type: application/json" \
+#   -d '{
+#     "query": "query GetSunnah($ctx: String!) { getSunnahGuidance(context: $ctx) { contextName } }",
+#     "variables": {"ctx": "sleeping"}
+#   }'
+
+
+# Error case (invalid context):
+# curl -X POST http://localhost:4000/graphql \
+#   -H "Content-Type: application/json" \
+#   -d '{"query": "query { getSunnahGuidance(context: \"invalid\") { contextName } }"}'

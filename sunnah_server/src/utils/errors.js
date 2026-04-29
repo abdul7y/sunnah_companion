@@ -1,4 +1,5 @@
 import { GraphQLError } from "graphql";
+import { logger } from "./logger.js";
 
 /**
  * Custom error classes for better error handling
@@ -29,12 +30,16 @@ export class NotFoundError extends GraphQLError {
 }
 
 export class InternalServerError extends GraphQLError {
-  constructor(message) {
-    super(message, {
-      extensions: {
-        code: "INTERNAL_SERVER_ERROR"
-      }
-    });
+  constructor(message, context = null) {
+    const extensions = {
+      code: "INTERNAL_SERVER_ERROR"
+    };
+
+    if (context !== null) {
+      extensions.context = context;
+    }
+
+    super(message, { extensions });
     this.name = "InternalServerError";
   }
 }
@@ -47,14 +52,13 @@ export class InternalServerError extends GraphQLError {
  */
 export function validateContext(context, validContexts) {
   if (!context || typeof context !== "string") {
-    throw new ValidationError(
-      "Context must be a non-empty string",
-      { provided: context }
-    );
+    throw new ValidationError("Context must be a non-empty string", {
+      provided: context
+    });
   }
 
   const normalizedContext = context.toLowerCase().trim();
-  
+
   if (!validContexts.includes(normalizedContext)) {
     throw new ValidationError(
       `Invalid context: '${context}'. Supported contexts are: ${validContexts.join(", ")}`,
@@ -78,9 +82,20 @@ export function withErrorHandling(resolver) {
       if (error instanceof GraphQLError) {
         throw error;
       }
-      
-      console.error("Resolver error:", error);
-      throw new InternalServerError("An unexpected error occurred");
+
+      // args: (parent, args, context)
+      const apolloContext = args[2] || {};
+      const requestId = apolloContext?.requestId || null;
+
+      // Log internal errors but do not expose sensitive details to client
+      logger.error(
+        { err: error, requestId },
+        "Resolver caught unexpected error"
+      );
+
+      throw new InternalServerError("An unexpected error occurred", {
+        requestId
+      });
     }
   };
 }

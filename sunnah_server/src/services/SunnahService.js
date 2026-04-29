@@ -1,54 +1,80 @@
 /**
  * Sunnah Service Layer
- * 
- * This service layer contains all business logic for retrieving and processing
- * Sunnah guidance. It acts as a bridge between the resolvers and the data sources.
- * This keeps resolvers thin and makes the code testable and maintainable.
+ *
+ * Contains business logic for retrieving and formatting Sunnah guidance.
+ * Resolvers are thin; this service owns validation + orchestration + formatting.
  */
 
-import { getSunnahByContext, getAvailableContexts } from "../datasources/sunnahDataSource.js";
+import { getPostgresPool } from "../db/postgresPool.js";
+import { ContextRepository } from "../repositories/ContextRepository.js";
+import { ActionRepository } from "../repositories/ActionRepository.js";
+import { DuaRepository } from "../repositories/DuaRepository.js";
 import { validateContext, NotFoundError } from "../utils/errors.js";
 
 export class SunnahService {
-  /**
-   * Retrieve Sunnah guidance for a given context
-   * 
-   * @param {string} context - The context string (e.g., 'eating', 'sleeping')
-   * @returns {Object} - Sunnah guidance with context name, actions, and dua
-   * @throws {ValidationError} - If context is invalid
-   * @throws {NotFoundError} - If guidance is not found
-   */
-  getSunnahGuidance(context) {
-    // Validate the context against available contexts
-    const availableContexts = getAvailableContexts();
-    const normalizedContext = validateContext(context, availableContexts);
-
-    // Fetch the guidance from data source
-    const guidance = getSunnahByContext(normalizedContext);
-
-    if (!guidance) {
-      throw new NotFoundError(
-        `Sunnah guidance for context '${context}' not found`,
-        { context }
-      );
-    }
-
-    // Return the guidance in the expected format
-    return this._formatGuidance(guidance);
+  _getRepos() {
+    const pool = getPostgresPool();
+    return {
+      contextRepository: new ContextRepository(pool),
+      actionRepository: new ActionRepository(pool),
+      duaRepository: new DuaRepository(pool)
+    };
   }
 
   /**
-   * Format guidance data to match the GraphQL schema
-   * 
+   * Retrieve Sunnah guidance for a given context.
+   *
+   * @param {string} context
+   * @returns {Promise<{
+   *   id: string,
+   *   contextName: string,
+   *   actions: Array<{ id: string, title: string, description: string }>,
+   *   dua: { arabicText: string, translation: string }
+   * }>}
+   */
+  async getSunnahGuidance(context) {
+    const { contextRepository, actionRepository, duaRepository } = this._getRepos();
+
+    // Validate input against DB-backed available contexts
+    const availableContexts = await contextRepository.getAvailableContextKeys();
+    const normalizedContext = validateContext(context, availableContexts);
+
+    // Fetch context row
+    const contextRow = await contextRepository.getByContextKey(normalizedContext);
+    if (!contextRow) {
+      throw new NotFoundError(`Sunnah guidance for context '${context}' not found`, {
+        context
+      });
+    }
+
+    // Fetch actions + dua
+    const actions = await actionRepository.getByContextId(contextRow.id);
+    const dua = await duaRepository.getByContextId(contextRow.id);
+
+    if (!dua) {
+      throw new NotFoundError(`Dua for context '${context}' not found`, { context });
+    }
+
+    return this._formatGuidance({
+      id: contextRow.id,
+      contextName: contextRow.contextName,
+      actions,
+      dua
+    });
+  }
+
+  /**
+   * Format guidance data to match GraphQL schema response.
+   *
    * @private
-   * @param {Object} guidance - Raw guidance object from data source
-   * @returns {Object} - Formatted guidance object
+   * @param {Object} guidance
+   * @returns {Object}
    */
   _formatGuidance(guidance) {
     return {
       id: guidance.id,
       contextName: guidance.contextName,
-      actions: guidance.actions.map(action => ({
+      actions: guidance.actions.map((action) => ({
         id: action.id,
         title: action.title,
         description: action.description
@@ -61,14 +87,13 @@ export class SunnahService {
   }
 
   /**
-   * Get list of all available contexts
-   * 
-   * @returns {Array<string>} - List of available context names
+   * Get list of all available context keys.
+   * @returns {Promise<string[]>}
    */
-  getAvailableContexts() {
-    return getAvailableContexts();
+  async getAvailableContexts() {
+    const { contextRepository } = this._getRepos();
+    return contextRepository.getAvailableContextKeys();
   }
 }
 
-// Export a singleton instance
 export const sunnahService = new SunnahService();

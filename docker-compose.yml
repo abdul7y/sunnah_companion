@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sunnah
+      POSTGRES_PASSWORD: sunnah
+      POSTGRES_DB: sunnah_companion
+    ports:
+      - "5432:5432"
+    volumes:
+      - sunnah_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sunnah -d sunnah_companion"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./sunnah_server
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      # Backend connects using the docker-compose service name "database"
+      DATABASE_URL: postgres://sunnah:sunnah@database:5432/sunnah_companion
+      LOG_LEVEL: info
+    ports:
+      - "4000:4000"
+    depends_on:
+      database:
+        condition: service_healthy
+
+volumes:
+  sunnah_pg_data:
